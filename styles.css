@@ -2,10 +2,15 @@
   color-scheme: light;
   --paper: #f7f7f5;
   --ink: #171717;
-  --muted: #777772;
+  --muted: #62625d;
+  --soft: #7d7d78;
   --line: #deded9;
   --mono: "DM Mono", "Courier New", monospace;
   --sans: "DM Sans", Arial, sans-serif;
+  --text-body: 1rem;
+  --text-small: 0.9375rem;
+  --text-label: 0.75rem;
+  --text-title: 1.3125rem;
 }
 
 * {
@@ -23,6 +28,8 @@ body {
   color: var(--ink);
   font-family: var(--sans);
   -webkit-font-smoothing: antialiased;
+  font-size: var(--text-body);
+  line-height: 1.6;
 }
 
 a {
@@ -58,7 +65,7 @@ a:focus-visible {
   display: flex;
   align-items: center;
   gap: clamp(22px, 4vw, 58px);
-  font-size: 12px;
+  font-size: var(--text-small);
   font-weight: 500;
 }
 
@@ -75,10 +82,6 @@ a:focus-visible {
 .menu-toggle,
 .nav-scrim {
   display: none;
-}
-
-.nav-contact span {
-  margin-left: 5px;
 }
 
 .hero {
@@ -98,16 +101,14 @@ a:focus-visible {
 .scroll-note,
 .project-number,
 .project-type,
-.placeholder-note,
 .contact-coordinate,
 .social-links,
-.contact-placeholder,
 .site-footer p,
 .site-footer > a:last-child {
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: var(--text-label);
   font-weight: 400;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.04em;
 }
 
 .eyebrow {
@@ -127,24 +128,23 @@ a:focus-visible {
 
 .hero h1 {
   margin: 0;
-  font-size: clamp(66px, 8.7vw, 122px);
+  font-size: clamp(3.75rem, 7.4vw, 6.5rem);
   font-weight: 500;
-  letter-spacing: -0.095em;
-  line-height: 0.91;
+  letter-spacing: -0.04em;
+  line-height: 0.98;
 }
 
 .hero h1 span,
-.section-heading h2 span,
-.contact-main h2 span {
-  color: #91918c;
+.section-heading h2 span {
+  color: var(--soft);
 }
 
 .hero-intro {
-  max-width: 360px;
+  max-width: 26rem;
   margin: 32px 0 24px;
-  color: #64645f;
-  font-size: 14px;
-  line-height: 1.8;
+  color: var(--muted);
+  font-size: 1.125rem;
+  line-height: 1.6;
 }
 
 .text-link {
@@ -153,8 +153,14 @@ a:focus-visible {
   gap: 16px;
   padding-bottom: 8px;
   border-bottom: 1px solid #171717;
-  font-size: 12px;
+  font-size: var(--text-body);
   font-weight: 600;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px 30px;
 }
 
 .text-link span {
@@ -268,9 +274,9 @@ a:focus-visible {
 .section-heading h2,
 .contact-main h2 {
   margin: 0;
-  font-size: clamp(38px, 5vw, 65px);
+  font-size: clamp(2.25rem, 4.4vw, 3.75rem);
   font-weight: 500;
-  letter-spacing: -0.075em;
+  letter-spacing: -0.04em;
   line-height: 1.06;
 }
 
@@ -278,21 +284,21 @@ a:focus-visible {
   padding-top: 46px;
 }
 
-.about-lead .about-head{
-  margin: 0;
-  font-size: 19px;
-  line-height: 1.65;
+.about-lead {
+  margin: 0 0 1rem;
+  font-size: 1.25rem;
+  line-height: 1.5;
 }
 
-.about-lead .about-head strong {
+.about-lead strong {
   font-weight: 600;
 }
 
 .about-detail {
   margin: 20px 0 27px;
-  color: #696963;
-  font-size: 13px;
-  line-height: 1.9;
+  color: var(--muted);
+  font-size: var(--text-body);
+  line-height: 1.7;
 }
 
 .interest-list {
@@ -306,7 +312,7 @@ a:focus-visible {
   padding: 9px 12px;
   border: 1px solid #d7d7d2;
   border-radius: 2px;
-  font-size: 10px;
+  font-size: 0.875rem;
 }
 
 .portfolio {
@@ -322,11 +328,11 @@ a:focus-visible {
 }
 
 .portfolio-note {
-  max-width: 230px;
+  max-width: 18rem;
   margin: 0 0 7px;
-  color: #777772;
-  font-size: 12px;
-  line-height: 1.8;
+  color: var(--muted);
+  font-size: var(--text-body);
+  line-height: 1.6;
 }
 
 .portfolio-columns {
@@ -342,17 +348,17 @@ a:focus-visible {
   margin: 0 0 24px;
   padding-bottom: 14px;
   border-bottom: 1px solid var(--line);
-  font-size: 17px;
+  font-size: 1.25rem;
   font-weight: 500;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.02em;
 }
 
 .portfolio-column-title span {
-  color: #777772;
+  color: var(--muted);
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: var(--text-label);
   font-weight: 400;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.04em;
 }
 
 .project-grid {
@@ -430,8 +436,8 @@ a:focus-visible {
   position: absolute;
   z-index: 1;
   font-family: var(--mono);
-  font-size: 9px;
-  letter-spacing: 0.07em;
+  font-size: var(--text-label);
+  letter-spacing: 0.04em;
 }
 
 .project-mark {
@@ -482,22 +488,16 @@ a:focus-visible {
 
 .project-number,
 .project-type {
-  color: #777772;
-  font-size: 8px;
-}
-
-.project-meta h3 {
-  margin: 7px 0 0;
-  font-size: 16px;
-  font-weight: 500;
-  letter-spacing: -0.03em;
+  color: var(--muted);
+  font-size: var(--text-label);
 }
 
 .project-meta h4 {
   margin: 7px 0 0;
-  font-size: 18px;
+  font-size: var(--text-title);
   font-weight: 500;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
 }
 
 .project-type {
@@ -511,21 +511,21 @@ a:focus-visible {
 
 .project-description {
   margin: 9px 0 0;
-  color: #53534e;
-  font-size: 12px;
-  line-height: 1.65;
+  color: var(--muted);
+  font-size: var(--text-body);
+  line-height: 1.6;
 }
 
 .project-role {
-  margin-top: 12px;
+  margin-top: 16px;
 }
 
 .project-role-label {
   margin: 0;
-  color: #777772;
+  color: var(--muted);
   font-family: var(--mono);
-  font-size: 8px;
-  letter-spacing: 0.08em;
+  font-size: var(--text-label);
+  letter-spacing: 0.04em;
 }
 
 .project-responsibilities {
@@ -538,9 +538,9 @@ a:focus-visible {
 
 .project-responsibilities li {
   position: relative;
-  padding-left: 13px;
-  color: #53534e;
-  font-size: 11px;
+  padding-left: 16px;
+  color: var(--muted);
+  font-size: var(--text-small);
   line-height: 1.55;
 }
 
@@ -574,13 +574,13 @@ a:focus-visible {
   margin-top: 13px;
   padding-bottom: 6px;
   border-bottom: 1px solid #a5a59f;
-  font-size: 11px;
+  font-size: var(--text-small);
   font-weight: 600;
 }
 
 .project-demo-link span,
 .research-link span {
-  color: #777772;
+  color: var(--muted);
 }
 
 .portfolio-research {
@@ -597,57 +597,51 @@ a:focus-visible {
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  color: #777772;
+  color: var(--muted);
   font-family: var(--mono);
-  font-size: 8px;
-  letter-spacing: 0.08em;
+  font-size: var(--text-label);
+  letter-spacing: 0.04em;
 }
 
 .research-series {
   margin: 31px 0 0;
   font-family: var(--sans);
-  font-size: 13px;
+  font-size: var(--text-small);
   font-weight: 600;
-  line-height: 1.6;
+  line-height: 1.5;
 }
 
 .research-issue {
   margin: 9px 0 0;
-  color: #666660;
-  font-size: 11px;
-  line-height: 1.7;
+  color: #5c5c57;
+  font-size: var(--text-small);
+  line-height: 1.5;
 }
 
 .research-card h4 {
   margin: 24px 0 0;
   font-family: var(--sans);
-  font-size: 19px;
+  font-size: var(--text-title);
   font-weight: 500;
-  letter-spacing: -0.04em;
-  line-height: 1.35;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
 }
 
 .research-description {
   margin: 15px 0 0;
-  color: #595952;
-  font-size: 12px;
-  line-height: 1.8;
+  color: #5c5c57;
+  font-size: var(--text-body);
+  line-height: 1.6;
 }
 
 .research-link {
   margin-top: 22px;
 }
 
-.placeholder-note {
-  margin: 35px 0 0;
-  color: #85857f;
-  font-size: 8px;
-}
-
 .more-projects {
   margin: 42px 0 0;
-  color: #777772;
-  font-size: 13px;
+  color: var(--muted);
+  font-size: var(--text-small);
   text-align: center;
 }
 
@@ -670,14 +664,14 @@ a:focus-visible {
 
 .experience-header h2 {
   margin: 0;
-  font-size: clamp(36px, 4.7vw, 62px);
+  font-size: clamp(2.25rem, 4.4vw, 3.75rem);
   font-weight: 500;
-  letter-spacing: -0.075em;
+  letter-spacing: -0.04em;
   line-height: 1.08;
 }
 
 .experience-header h2 span {
-  color: #8d8d88;
+  color: var(--soft);
 }
 
 .experience-columns {
@@ -688,9 +682,9 @@ a:focus-visible {
 
 .timeline-title {
   margin: 0 0 29px;
-  font-size: 19px;
+  font-size: 1.25rem;
   font-weight: 500;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.02em;
 }
 
 .timeline {
@@ -735,31 +729,32 @@ a:focus-visible {
 }
 
 .timeline-date {
-  color: #777772;
+  color: var(--muted);
   font-family: var(--mono);
-  font-size: 9px;
-  letter-spacing: 0.08em;
+  font-size: var(--text-label);
+  letter-spacing: 0.04em;
 }
 
 .timeline-item h4 {
   margin: 9px 0 0;
-  font-size: 17px;
+  font-size: 1.1875rem;
   font-weight: 500;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
 }
 
 .timeline-place {
   margin: 5px 0 0;
   color: #292925;
-  font-size: 12px;
+  font-size: var(--text-small);
   font-weight: 600;
 }
 
 .timeline-description {
   margin: 9px 0 0;
-  color: #62625c;
-  font-size: 12px;
-  line-height: 1.75;
+  color: var(--muted);
+  font-size: var(--text-body);
+  line-height: 1.6;
 }
 
 .contact {
@@ -787,19 +782,19 @@ a:focus-visible {
 }
 
 .contact-main h2 span {
-  color: #777772;
+  color: #8d8d88;
 }
 
 .contact-details {
-  width: min(100%, 300px);
+  width: min(100%, 340px);
   padding-bottom: 4px;
 }
 
 .contact-details > p {
   margin: 0 0 23px;
-  color: #b4b4ae;
-  font-size: 12px;
-  line-height: 1.8;
+  color: #c4c4be;
+  font-size: var(--text-body);
+  line-height: 1.65;
 }
 
 .email-link {
@@ -808,7 +803,7 @@ a:focus-visible {
   gap: 16px;
   padding-bottom: 9px;
   border-bottom: 1px solid #797974;
-  font-size: 14px;
+  font-size: 1.125rem;
 }
 
 .email-link span {
@@ -824,8 +819,8 @@ a:focus-visible {
   margin-bottom: 14px;
   color: #a6a6a0;
   font-family: var(--mono);
-  font-size: 9px;
-  letter-spacing: 0.08em;
+  font-size: var(--text-label);
+  letter-spacing: 0.04em;
 }
 
 .language-list {
@@ -839,7 +834,7 @@ a:focus-visible {
   border: 1px solid #41413e;
   border-radius: 2px;
   font-family: var(--sans);
-  font-size: 10px;
+  font-size: 0.875rem;
 }
 
 .social-links {
@@ -880,12 +875,6 @@ a:focus-visible {
   text-align: right;
 }
 
-.contact-placeholder {
-  margin: 17px 0 0;
-  color: #777772;
-  font-size: 8px;
-}
-
 .site-footer {
   min-height: 88px;
 }
@@ -895,16 +884,23 @@ a:focus-visible {
 }
 
 .site-footer p {
-  color: #777772;
-  font-size: 8px;
+  color: var(--muted);
 }
 
 .site-footer p span {
-  color: #b3b3ae;
+  color: var(--muted);
 }
 
-.site-footer > a:last-child {
-  font-size: 8px;
+h1,
+h2,
+h3,
+h4 {
+  text-wrap: balance;
+}
+
+p,
+li {
+  text-wrap: pretty;
 }
 
 @media (min-width: 1500px) {
@@ -926,7 +922,7 @@ a:focus-visible {
   }
 
   .hero h1 {
-    font-size: clamp(65px, 10vw, 93px);
+    font-size: clamp(3.75rem, 8.6vw, 5.5rem);
   }
 
   .portfolio-columns {
@@ -947,9 +943,6 @@ a:focus-visible {
     gap: 5%;
   }
 
-  .project-type {
-    font-size: 7px;
-  }
 }
 
 @media (max-width: 650px) {
@@ -1068,13 +1061,13 @@ a:focus-visible {
   }
 
   .hero h1 {
-    font-size: clamp(72px, 16vw, 104px);
+    font-size: clamp(3.5rem, 17vw, 6.5rem);
   }
 
   .hero-intro {
     max-width: 330px;
     margin-top: 25px;
-    font-size: 13px;
+    font-size: 1.0625rem;
   }
 
   .hero-art {
@@ -1101,7 +1094,7 @@ a:focus-visible {
   }
 
   .about-lead {
-    font-size: 17px;
+    font-size: 1.1875rem;
   }
 
   .portfolio-heading {
@@ -1114,12 +1107,13 @@ a:focus-visible {
   }
 
   .project-art {
-    aspect-ratio: 0.9;
+    aspect-ratio: 1;
+    width: 132px;
   }
 
   .project-card {
-    grid-template-columns: minmax(100px, 0.34fr) minmax(0, 1fr);
-    gap: 14px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
   }
 
   .project-meta {
@@ -1132,16 +1126,12 @@ a:focus-visible {
     text-align: left;
   }
 
-  .project-meta h3 {
-    font-size: 17px;
-  }
-
   .experience-header {
     display: block;
   }
 
   .experience-header h2 {
-    font-size: clamp(36px, 10vw, 52px);
+    font-size: clamp(2.25rem, 10vw, 3.25rem);
   }
 
   .experience-columns {
@@ -1181,14 +1171,14 @@ a:focus-visible {
   }
 
   .site-footer p {
-    font-size: 7px;
-    letter-spacing: 0.04em;
+    letter-spacing: 0;
   }
 }
 
 @media (max-width: 370px) {
   .site-header nav {
     width: min(88vw, 320px);
+    font-size: 1.0625rem;
   }
 
   .contact-coordinate {
