@@ -6,18 +6,20 @@ const ROOMS = {
   wide: {
     ratio: 2560 / 1528,
     // close-up pictures and the part of the room they cover
-    details: { shelf: [0.62, 0.24, 0.38, 0.44], wall: [0.15, 0.02, 0.41, 0.54], table: [0.58, 0.64, 0.22, 0.18] },
+    details: { shelf: [0.62, 0.24, 0.38, 0.44], wall: [0.15, 0.02, 0.41, 0.54], table: [0.58, 0.64, 0.22, 0.18], crumbs: [0.49, 0.13, 0.095, 0.2] },
     // focus: what must be seen. at: where on the screen it goes
     views: {
       home: { focus: [0, 0, 0.64, 1], at: [0, 0, 1, 1] },
       shelf: { focus: [0.655, 0.3, 0.125, 0.26], at: [0.03, 0.06, 0.44, 0.9] },
       nightjar: { focus: [0.3565, 0.1605, 0.1355, 0.1165], at: [0.51, 0.2, 0.46, 0.6] },
       city: { focus: [0.3555, 0.293, 0.168, 0.112], at: [0.505, 0.2, 0.47, 0.6] },
+      crumbs: { focus: [0.503, 0.157, 0.068, 0.15], at: [0.55, 0.15, 0.4, 0.7] },
       night: { focus: [0, 0, 0.64, 1], at: [0, 0, 1, 1] },
     },
     screens: {
       nightjar: [0.36452, 0.17406, 0.12004, 0.0905],
       city: [0.36302, 0.30982, 0.10504, 0.08045],
+      crumbs: [0.51007, 0.16903, 0.05402, 0.1257],
       soon: [0.48982, 0.33056, 0.02551, 0.05908],
     },
     books: {
@@ -33,17 +35,19 @@ const ROOMS = {
   },
   tall: {
     ratio: 2480 / 2682,
-    details: { shelf: [0.66, 0.36, 0.26, 0.34], wall: [0.08, 0.28, 0.34, 0.26], table: [0.58, 0.66, 0.24, 0.14] },
+    details: { shelf: [0.66, 0.36, 0.26, 0.34], wall: [0.08, 0.28, 0.34, 0.26], table: [0.58, 0.66, 0.24, 0.14], crumbs: [0.3, 0.3, 0.12, 0.15] },
     views: {
       home: { focus: [0.045, 0.28, 0.435, 0.58], at: [0.045, 0.3, 0.91, 0.6] },
       shelf: { focus: [0.7, 0.45, 0.19, 0.155], at: [0.05, 0.05, 0.9, 0.4] },
       nightjar: { focus: [0.1165, 0.3245, 0.183, 0.0855], at: [0.05, 0.05, 0.9, 0.26] },
       city: { focus: [0.1205, 0.422, 0.168, 0.08], at: [0.05, 0.05, 0.9, 0.26] },
+      crumbs: { focus: [0.3139, 0.322, 0.0914, 0.1092], at: [0.05, 0.035, 0.9, 0.3] },
       night: { focus: [0.045, 0.28, 0.435, 0.58], at: [0.045, 0.262, 0.91, 0.6] },
     },
     screens: {
       nightjar: [0.12607, 0.33341, 0.16382, 0.06817],
       city: [0.13016, 0.43111, 0.14744, 0.06211],
+      crumbs: [0.32469, 0.33246, 0.06962, 0.08899],
       soon: [0.32367, 0.45223, 0.03072, 0.03882],
     },
     books: {
@@ -60,7 +64,7 @@ const ROOMS = {
 
 // how wide the view opens on its way out of a stop, compared with the closer of the two views
 // (Infinity = back to the whole room; not listed = straight there)
-const STEP_BACK = { shelf: Infinity, nightjar: 1.6 };
+const STEP_BACK = { shelf: Infinity, nightjar: 1.6, city: 1.6 };
 const OUT = 0.34; // on the way to the paper, the part spent going back out to the whole room
 
 const canvas = document.querySelector("#room");
@@ -201,7 +205,7 @@ function picture(path) {
 const roomPicture = (name) => picture(`images/room/${name}.webp`);
 function loadRest() {
   const n = roomName;
-  [`${n}-shelf`, `${n}-wall`, `${n}-table`, `${n}-paper`, `${n}-night`].forEach(roomPicture);
+  [`${n}-shelf`, `${n}-wall`, `${n}-crumbs`, `${n}-table`, `${n}-paper`, `${n}-night`].forEach(roomPicture);
   Promise.all([`${n}-shelf`, `${n}-night`].map((f) => roomPicture(f).loaded)).then(() => loadFilm(n));
 }
 
@@ -315,6 +319,20 @@ function writeSoon() {
   ["More", "projects", "coming", "soon"].forEach((line, j) => c.fillText(line, 256, 360 + (j - 1.5) * 106));
   painter.prepare(soon);
 }
+// what hangs in the Crumbs frame until there is a picture of the app: its cookie and its name
+const crumbs = document.createElement("canvas");
+crumbs.width = 1040; crumbs.height = 1444;
+const cookie = new Image();
+function drawCrumbs() {
+  const c = crumbs.getContext("2d");
+  c.clearRect(0, 0, 1040, 1444);
+  if (cookie.naturalWidth) c.drawImage(cookie, 170, 250, 700, 700);
+  c.fillStyle = "#5c381e"; c.textAlign = "center"; c.font = '700 168px "Bricolage Grotesque", Arial, sans-serif';
+  c.fillText("Crumbs", 520, 1130);
+  painter.prepare(crumbs);
+}
+cookie.onload = () => { drawCrumbs(); wake(true); };
+cookie.src = "images/crumbs/cookie.svg";
 const WHOLE = [0, 0, 1, 1];
 
 function measure() {
@@ -479,6 +497,7 @@ function draw(now = performance.now()) {
       const a = picture("images/nightjar.webp?v=2"), b = picture("images/ai-city-guardian.webp");
       if (a.ready) place(a.img, room.screens.nightjar, v, 1, true);
       if (b.ready) place(b.img, room.screens.city, v, 1, true);
+      place(crumbs, room.screens.crumbs, v, 1, true);
       place(soon, room.screens.soon, v, 1, true);
     }
   }
@@ -507,7 +526,7 @@ function draw(now = performance.now()) {
   placeFrameLinks(v, here, scene.flying ? 1 : t);
 
   const at = t > 0.5 ? there : here;
-  const id = { shelf: "about", nightjar: "projects", city: "projects", paper: "research", night: "hello" }[at];
+  const id = { shelf: "about", nightjar: "projects", city: "projects", crumbs: "projects", paper: "research", night: "hello" }[at];
   menuLinks.forEach((l) => l.hash === "#" + id ? l.setAttribute("aria-current", "true") : l.removeAttribute("aria-current"));
 }
 
@@ -532,10 +551,11 @@ function placeBooks(v, live) {
 }
 
 // the framed screenshots open the projects too (the same links are in the text beside them)
-const frameLinks = ["nightjar", "city"].map((name) => {
+const frameLinks = ["nightjar", "city", "crumbs"].map((name) => {
   const a = document.createElement("a");
-  a.className = "frame-link"; a.tabIndex = -1; a.setAttribute("aria-hidden", "true"); a.target = "_blank"; a.rel = "noopener noreferrer";
-  a.href = document.querySelector(`[data-view="${name}"] .pill.main`).href;
+  a.className = "frame-link"; a.tabIndex = -1; a.setAttribute("aria-hidden", "true");
+  const main = document.querySelector(`[data-view="${name}"] .pill.main`);
+  a.href = main.href; a.target = main.target; a.rel = main.rel;
   document.querySelector(`[data-view="${name}"] .pin`).prepend(a);
   return { name, a };
 });
@@ -583,8 +603,8 @@ document.addEventListener("click", (e) => {
 });
 addEventListener("resize", measure);
 new ResizeObserver(measure).observe(document.querySelector("main"));
-writeSoon();
-document.fonts?.load('700 88px "Bricolage Grotesque"').then(() => { writeSoon(); wake(true); });
+writeSoon(); drawCrumbs();
+document.fonts?.load('700 88px "Bricolage Grotesque"').then(() => { writeSoon(); drawCrumbs(); wake(true); });
 
 // tabbing to something in another part of the room takes the view there
 document.querySelector("main").addEventListener("focusin", (e) => {

@@ -126,7 +126,8 @@ main section:focus, main #projects:focus { outline: none; }
 .js #home { margin-bottom: 145vh; }
 .js #about { margin-bottom: 270vh; }
 .js [data-view="nightjar"] { margin-bottom: 200vh; }
-.js [data-view="city"] { margin-bottom: 470vh; }
+.js [data-view="city"] { margin-bottom: 200vh; }
+.js [data-view="crumbs"] { margin-bottom: 470vh; }
 .js #research { margin-bottom: 340vh; }
 .js #hello { padding-bottom: 0; }
 
@@ -365,7 +366,6 @@ html:not(.js) .reader, html:not(.js) .hint { display: none; }
   .about .pin, .project .pin, .research .pin { align-items: flex-end; justify-content: center; padding: 34vh var(--pad) 90px; }
   .about .pin { padding-top: 48vh; }
   .card, .about .card { width: min(620px, 100%); }
-  .js .card .soon { position: static; width: auto; height: auto; clip-path: none; font-weight: 650; }
   .js .hello .pin::before { background: linear-gradient(180deg, rgba(32, 18, 20, .66), rgba(32, 18, 20, 0) 44%), linear-gradient(0deg, rgba(26, 15, 16, .82), rgba(26, 15, 16, 0) 28%); }
 }
 
