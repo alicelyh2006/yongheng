@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Crumbs is a money tracker web app by Lee Yong Heng. It turns bank alert emails into transactions, and records them once you pick a category.">
+    <meta name="theme-color" content="#fffaf3">
+    <title>Crumbs | A money tracker by Lee Yong Heng</title>
+    <link rel="icon" href="images/crumbs/icon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=DynaPuff:wght@400..700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="crumbs.css?v=1">
+    <script src="crumbs.js?v=1" defer></script>
+  </head>
+  <body>
+    <header>
+      <a class="back" href="index.html#crumbs">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg>
+        Back to Yong Heng’s portfolio
+      </a>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div>
+          <img class="cookie" src="images/crumbs/cookie.svg" width="150" height="150" alt="">
+          <h1>Crumbs</h1>
+          <p class="lead">A money tracker that reads your bank alerts, so you never retype a payment.</p>
+          <p>Crumbs is my personal project: a web app made for the phone. It catches transactions as you make them, and you stay in charge of what gets recorded.</p>
+          <p class="note">Code and demo video coming soon.</p>
+        </div>
+
+        <!-- A small working sample. crumbs.js moves the cards; without it, the first card simply shows. -->
+        <div class="sample" role="group" aria-labelledby="sample-title">
+          <h2 id="sample-title">Pending</h2>
+          <p class="try">Tap a category to record a payment. These ones are made up.</p>
+          <div class="cards">
+            <article class="payment">
+              <p class="shop"><b>Kopitiam</b><span>Today, bank email</span></p>
+              <p class="amount">RM 12.50</p>
+              <div class="choices">
+                <button type="button">Food</button>
+                <button type="button">Transport</button>
+                <button type="button">Shopping</button>
+              </div>
+            </article>
+          </div>
+          <dl class="spent" aria-live="polite">
+            <div><dt>Food</dt><dd>RM 0.00</dd></div>
+            <div><dt>Transport</dt><dd>RM 0.00</dd></div>
+            <div><dt>Shopping</dt><dd>RM 0.00</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="steps">
+        <h2>From payment to record</h2>
+        <ol>
+          <li>
+            <h3>You pay</h3>
+            <p>Use your bank as usual. The bank sends its alert email to your Gmail.</p>
+          </li>
+          <li>
+            <h3>A card appears</h3>
+            <p>Crumbs reads the shop, amount and date from the alert and makes a pending card.</p>
+          </li>
+          <li>
+            <h3>You pick a category</h3>
+            <p>One tap records it. Nothing counts as spending until you say so.</p>
+          </li>
+        </ol>
+      </section>
+
+      <section class="split">
+        <h2>What it keeps track of</h2>
+        <dl>
+          <div><dt>Pending</dt><dd>New transactions wait here, with a warning if two look like the same payment.</dd></div>
+          <div><dt>Accounts</dt><dd>The balance of each bank, e-wallet and cash, with a check to find what’s missing.</dd></div>
+          <div><dt>Analysis</dt><dd>What you spent, earned and kept, by category or by bank.</dd></div>
+          <div><dt>Friends</dt><dd>Split bills and repayments. Only your own share counts as spending.</dd></div>
+        </dl>
+      </section>
+
+      <section class="gmail">
+        <h2>It asks before it reads</h2>
+        <div>
+          <p>Crumbs connects to Gmail only after you give it permission to view your emails. It can’t send, change or delete them.</p>
+          <p>It looks only at alerts from the banks you choose, and it doesn’t keep the emails. You can disconnect Gmail or clear all your data at any time.</p>
+        </div>
+      </section>
+
+      <section class="split">
+        <h2>How it’s made</h2>
+        <dl>
+          <div><dt>TypeScript and JavaScript</dt><dd>The app itself, built with React.</dd></div>
+          <div><dt>Supabase</dt><dd>The database, Google sign-in and the code that syncs emails. Each user can only reach their own data.</dd></div>
+          <div><dt>Gmail</dt><dd>Where the bank alerts come from, with view-only access.</dd></div>
+        </dl>
+      </section>
+    </main>
+
+    <footer>
+      <a class="button" href="index.html#projects">See my other projects</a>
+      <a class="button plain" href="index.html#hello">Say hello</a>
+    </footer>
+  </body>
+</html>
