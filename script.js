@@ -274,7 +274,7 @@ function startView() {
   const f = filmView(), [x, y, w, h] = MOVE[roomName].start;
   return { x: x + f.x * w, y: y + f.y * h, w: f.w * w, h: f.h * h };
 }
-const viewOf = (name) => name === "paper" ? startView() : frame(room.views[name], room.ratio);
+const viewOf = (name) => name === "paper" ? startView() : name === "intro" ? intro.view : frame(room.views[name], room.ratio);
 // from a wide view of the room down to the paper (e = 0 to 1) in one movement: first a zoom into the room
 // picture, then the film, each taking the share that keeps the zoom at the same speed where they meet
 function approach(wide, e) {
@@ -352,15 +352,47 @@ function measure() {
   // the view holds from the moment a card starts to come in until it has completely left
   marks = stops.map((s) => {
     const top = s.getBoundingClientRect().top + scrollY, rest = Math.max(top, top + s.offsetHeight - screenH);
-    const card = s.querySelector(".card"), pin = s.querySelector(".pin");
+    const card = s.querySelector(".notes") || s.querySelector(".card"), pin = s.querySelector(".pin");
     const m = { el: s, pin, view: s.dataset.view, top, rest, from: top, to: rest };
     if (card) {
       m.from = top - screenH + card.offsetTop - 10;
       m.to = top + s.offsetHeight - pin.offsetHeight + card.offsetTop + card.offsetHeight + 30;
     }
     return m;
-  });
+  }).flatMap((m) => m.view === "shelf" ? introFirst(m) : m);
   wake(true);
+}
+
+/* ---------- the introduction ----------
+   About me starts close to its card, then the view pulls back until the books can be pressed. The card moves
+   with the room, from the middle of the screen to its place beside the shelf, and the slip under it goes along. */
+const notes = document.querySelector(".notes"), aboutCard = notes.querySelector(".card");
+let intro = null; // where the card rests beside the shelf, and the close view of it
+function introFirst(shelf) {
+  const { el, pin, top } = shelf, w = aboutCard.offsetWidth, h = aboutCard.offsetHeight, rise = Math.min(0, screenH - pin.offsetHeight);
+  const cx = notes.offsetLeft + w / 2, cy = notes.offsetTop + rise + h / 2;
+  notes.style.transformOrigin = `${w / 2}px ${h / 2}px`;
+  const grow = clamp(Math.min((roomName === "wide" ? 0.68 * W : W - 24) / w, (H - 170) / h), 1, 1.8), closer = Math.max(grow, 1.5);
+  const k = room.ratio / (W / H), far = frame(room.views.shelf, room.ratio), x = far.x + cx / W * far.w, y = far.y + cy / H * far.h;
+  intro = { cx, cy, x, y, far, grow, closer, view: hold({ cx: x, cy: y, w: far.w / closer }, k) };
+  // near the edge of the picture the view cannot centre the card by itself: this is what is missing
+  const edge = cardAt(intro.view);
+  intro.shift = [W / 2 - cx - edge.dx, H / 2 - cy - edge.dy];
+  const near = cardAt(intro.view);
+  return [
+    { el, pin, view: "intro", top, rest: top + 0.3 * screenH, from: top - screenH + (cy + near.dy - h * near.size / 2 - rise) - 10, to: Math.max(top + 0.4 * screenH, top - rise + 0.2 * screenH) },
+    { ...shelf, top: top + 1.4 * screenH, from: top + 1.35 * screenH },
+  ];
+}
+function cardAt(v) {
+  const { cx, cy, x, y, far, grow, closer, shift = [0, 0] } = intro, near = Math.log(far.w / v.w) / Math.log(closer);
+  return { dx: (x - v.x) / v.w * W - cx + shift[0] * near, dy: (y - v.y) / v.h * H - cy + shift[1] * near, size: grow ** near };
+}
+function placeCard(at) {
+  const j = marks.findIndex((m) => m.view === "intro"), shelfNext = at.here === "intro" && at.t > 0;
+  const { dx, dy, size } = cardAt(at.i <= j && !shelfNext ? intro.view : shelfNext ? at.v : intro.far);
+  notes.style.transform = Math.abs(size - 1) + Math.abs(dx) + Math.abs(dy) < 1e-3 ? "" : `translate(${dx}px, ${dy}px) scale(${size})`;
+  notes.parentNode.classList.toggle("books-ready", at.i > j || (shelfNext && at.t > 0.88));
 }
 
 // which stop we are at, or which two we are between and how far along (t)
@@ -523,10 +555,11 @@ function draw(now = performance.now()) {
     [...m.pin.children].forEach((c) => { c.style.opacity = a; });
     m.el.classList.toggle("away", a < 0.5);
   });
+  placeCard(scene.flying ? sceneAt(shown) : scene);
   placeFrameLinks(v, here, scene.flying ? 1 : t);
 
   const at = t > 0.5 ? there : here;
-  const id = { shelf: "about", nightjar: "projects", city: "projects", crumbs: "projects", paper: "research", night: "hello" }[at];
+  const id = { intro: "about", shelf: "about", nightjar: "projects", city: "projects", crumbs: "projects", paper: "research", night: "hello" }[at];
   menuLinks.forEach((l) => l.hash === "#" + id ? l.setAttribute("aria-current", "true") : l.removeAttribute("aria-current"));
 }
 
@@ -608,7 +641,7 @@ document.fonts?.load('700 88px "Bricolage Grotesque"').then(() => { writeSoon();
 
 // tabbing to something in another part of the room takes the view there
 document.querySelector("main").addEventListener("focusin", (e) => {
-  const m = marks.find((k) => k.el.contains(e.target));
+  const m = marks.findLast((k) => k.el.contains(e.target) && (k.view !== "shelf" || e.target.closest(".books")));
   if (m && !flight && e.target.matches(":focus-visible") && (scrollY < m.top - 2 || scrollY > m.rest + 2)) scrollTo({ top: m.top });
 });
 

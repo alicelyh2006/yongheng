@@ -117,6 +117,7 @@ main section:focus, main #projects:focus { outline: none; }
 /* script.js sets --top so a pin taller than the screen scrolls to its end before it holds */
 .js .stop { padding-bottom: 35vh; }
 .js .home { padding-bottom: 10vh; }
+.js .about::after { content: ""; display: block; height: 185vh; } /* room for its pin to hold: the introduction, the zoom out, then the books */
 .js .pin { position: sticky; top: var(--top, 0px); }
 .js .stop, .js main, .js #projects { pointer-events: none; }
 .js .card, .js .pin a, .js .books button { pointer-events: auto; }
@@ -149,7 +150,6 @@ main section:focus, main #projects:focus { outline: none; }
 .card h3 { margin-top: 18px; font-size: 18px; font-weight: 700; }
 .card .where { margin-top: 4px; font-weight: 600; color: var(--rose-ink); }
 .card .made { color: var(--soft); font-size: 16px; }
-.card .hint { font-weight: 650; color: var(--rose-ink); }
 .card .actions { margin-top: 20px; }
 .card .title { font-size: clamp(20px, 1.7vw, 25px); line-height: 1.22; letter-spacing: -.015em; text-wrap: balance; }
 .card ul { margin-top: 4px; padding-left: 19px; }
@@ -157,6 +157,11 @@ main section:focus, main #projects:focus { outline: none; }
 .card li::marker { color: var(--rose); }
 .about .pin, .research .pin { justify-content: flex-end; }
 .about .card { width: min(500px, 42vw); }
+/* the slip under the introduction appears once the books can be pressed */
+.hint { width: 100%; margin-top: 12px; padding: 12px clamp(24px, 2.5vw, 40px); border-radius: 6px; background: var(--paper); font-weight: 650; line-height: 1.4; color: var(--rose-ink); box-shadow: 0 1px 2px rgba(70, 30, 20, .22), 0 10px 24px rgba(70, 30, 20, .18); }
+.notes { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: flex-start; width: min-content; } /* as wide as the card */
+.js .hint { opacity: 0; transform: translateY(8px); transition: opacity .4s ease, transform .5s var(--ease); }
+.js .books-ready .hint { opacity: 1; transform: none; }
 /* on wide screens this is written in the small frame on the wall */
 .js .card .soon { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
@@ -366,6 +371,7 @@ html:not(.js) .reader, html:not(.js) .hint { display: none; }
   .about .pin, .project .pin, .research .pin { align-items: flex-end; justify-content: center; padding: 34vh var(--pad) 90px; }
   .about .pin { padding-top: 48vh; }
   .card, .about .card { width: min(620px, 100%); }
+  .notes { width: min(620px, 100%); }
   .js .hello .pin::before { background: linear-gradient(180deg, rgba(32, 18, 20, .66), rgba(32, 18, 20, 0) 44%), linear-gradient(0deg, rgba(26, 15, 16, .82), rgba(26, 15, 16, 0) 28%); }
 }
 
@@ -380,6 +386,7 @@ html:not(.js) .reader, html:not(.js) .hint { display: none; }
   .home .pill { padding: 13px 11px; font-size: 14.5px; white-space: nowrap; }
   .about .pin, .project .pin, .research .pin { padding-inline: 12px; padding-bottom: 70px; }
   .card { padding: 20px; }
+  .hint { padding-inline: 20px; }
   .card p { margin-top: 8px; }
   .card h3 { margin-top: 12px; font-size: 16px; }
   .card .made { font-size: 15px; }
@@ -393,9 +400,11 @@ html:not(.js) .reader, html:not(.js) .hint { display: none; }
 @media (max-width: 385px) {
   .menu { font-size: 14px; }
   .menu a { padding: 11px 6px; }
+  .about .card h2 { font-size: 27px; }
 }
 @media (min-width: 701px) and (max-height: 760px) {
   .card { padding: 24px 28px; font-size: 16px; }
+  .hint { padding-inline: 28px; }
   .card h2 { font-size: 32px; }
   .card h3 { margin-top: 12px; }
 }
@@ -403,7 +412,7 @@ html:not(.js) .reader, html:not(.js) .hint { display: none; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .candle { animation: none; }
-  .pill, .books i { transition: none; }
+  .pill, .books i, .js .hint { transition: none; }
   .reader::backdrop, .reader-bar { animation: none; }
 }
 
@@ -427,6 +436,7 @@ html:not(.js) .reader, html:not(.js) .hint { display: none; }
   .copy h1 + p { margin-top: 6px; font-size: 14px; line-height: 1.4; }
   .about .pin, .project .pin, .research .pin { padding-top: 76px; padding-bottom: 20px; }
   .card { padding: 20px 22px; }
+  .hint { padding-inline: 22px; }
   .card h2 { font-size: 25px; }
 }
 
