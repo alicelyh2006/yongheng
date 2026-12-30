@@ -65,7 +65,6 @@ const ROOMS = {
 // how wide the view opens on its way out of a stop, compared with the closer of the two views
 // (Infinity = back to the whole room; not listed = straight there)
 const STEP_BACK = { shelf: Infinity, nightjar: 1.6, city: 1.6 };
-const OUT = 0.34; // on the way to the paper, the part spent going back out to the whole room
 
 const canvas = document.querySelector("#room");
 const stage = document.querySelector(".stage");
@@ -75,10 +74,26 @@ const books = [...document.querySelectorAll(".books button")];
 const menuLinks = [...document.querySelectorAll(".menu a")];
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
+// how far back things stand in the room, seen from the paper on the table (metres)
+const WALL = 1.734, CANDLE = 0.13;
+
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const mix = (a, b, t) => a + (b - a) * t;
 const ramp = (v, a, b) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 const glide = (t) => t * t * t * (t * (6 * t - 15) + 10);
+// gets going gently, keeps one steady speed, and slows down gently; a: the share spent on each end
+function steady(t, a) {
+  const up = (x) => a * x * x * x * (1 - x / 2) / (1 - a);
+  return t <= 0 ? 0 : t >= 1 ? 1 : t < a ? up(t / a) : t > 1 - a ? 1 - up((1 - t) / a) : (t - a / 2) / (1 - a);
+}
+// joins the parts of a move into one: each speeds up exactly while the one before it slows down, so the whole
+// keeps the same speed. lengths: how much the picture moves in each part, soft: how long the joins take
+function joined(lengths, t, soft) {
+  const k = (1 - soft) / lengths.reduce((a, b) => a + b, 1e-9);
+  let from = 0;
+  return lengths.map((n) => { const start = from, time = n * k + soft; from += n * k; return steady((t - start) / time, Math.min(0.5, soft / time)); });
+}
+const TURN = 1.6; // the film zooms and turns, so it moves the picture this much more than a plain zoom
 
 let room, roomName, W = 0, H = 0, screenH = 0, marks = [];
 let shown = null; // the scroll position being drawn; it follows the real one smoothly
@@ -88,7 +103,7 @@ let last = 0, running = false;
 function glPainter() {
   const gl = canvas.getContext("webgl2", { alpha: false, antialias: false });
   if (!gl) return null;
-  let place, tint, textures, program, film, at;
+  let place, tint, textures, program, film, print, at;
   const setUp = () => {
     textures = new Map();
     const build = (vertex, fragment) => {
@@ -125,9 +140,17 @@ function glPainter() {
       void main() {
         vec4 p = look(a, turnA, moveA), q = look(b, turnB, moveB);
         float u = p.a * (1. - part) + 1e-5, v = q.a * part;
-        c = vec4((p.rgb * u + q.rgb * v) / (u + v), 1) * alpha;
+        vec2 o = max(-uv, uv - 1.); // past the edge of the film, the room picture shows
+        c = vec4((p.rgb * u + q.rgb * v) / (u + v), 1) * alpha * (1. - smoothstep(0., .03, max(o.x, o.y)));
       }`);
+    // a picture hanging in the filmed room, given where its four corners are
+    print = build(`#version 300 es
+      uniform vec4 view; uniform vec3 corners[4]; out vec2 uv;
+      void main() { uv = vec2(gl_VertexID & 1, gl_VertexID >> 1); vec3 p = corners[gl_VertexID]; vec2 s = (p.xy - view.xy * p.z) / view.zw; gl_Position = vec4(s.x * 2. - p.z, p.z - s.y * 2., 0, p.z); }`, `#version 300 es
+      precision mediump float; uniform sampler2D img; uniform float alpha; in vec2 uv; out vec4 c;
+      void main() { c = texture(img, uv) * alpha; }`);
     at = {};
+    ["view", "corners", "alpha"].forEach((n) => { at["print " + n] = gl.getUniformLocation(print, n); });
     ["view", "a", "b", "turnA", "turnB", "moveA", "moveB", "px", "part", "alpha"].forEach((n) => { at[n] = gl.getUniformLocation(film, n); });
     gl.useProgram(program);
     place = gl.getUniformLocation(program, "box"); tint = gl.getUniformLocation(program, "alpha");
@@ -169,6 +192,14 @@ function glPainter() {
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       gl.useProgram(program);
     },
+    print(src, corners, v, alpha) {
+      if (!textures.has(src)) upload(src); else gl.bindTexture(gl.TEXTURE_2D, textures.get(src));
+      gl.useProgram(print);
+      gl.uniform4f(at["print view"], v.x, v.y, v.w, v.h); gl.uniform3fv(at["print corners"], corners.flat()); gl.uniform1f(at["print alpha"], alpha);
+      gl.blendFunc(gl.DST_COLOR, gl.ONE_MINUS_SRC_ALPHA);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.useProgram(program);
+    },
   };
 }
 function plainPainter() {
@@ -184,6 +215,13 @@ function plainPainter() {
       const { src } = part < 0.5 ? a : b, h = src.height * 2 / 3;
       ctx.globalAlpha = alpha; ctx.globalCompositeOperation = "source-over";
       ctx.drawImage(src, v.x * src.width, v.y * h, v.w * src.width, v.h * h, 0, 0, W, H);
+    },
+    print(src, corners, v, alpha) {
+      if (corners.some((c) => c[2] <= 0)) return;
+      const [a, b, c] = corners.map(([x, y, z]) => [(x / z - v.x) / v.w * W, (y / z - v.y) / v.h * H]);
+      ctx.save(); ctx.globalAlpha = alpha; ctx.globalCompositeOperation = "multiply";
+      ctx.transform((b[0] - a[0]) / src.width, (b[1] - a[1]) / src.width, (c[0] - a[0]) / src.height, (c[1] - a[1]) / src.height, a[0], a[1]);
+      ctx.drawImage(src, 0, 0); ctx.restore();
     },
   };
 }
@@ -249,6 +287,12 @@ function cameraAt(cams, s) {
   });
 }
 const turnOf = (c) => [c[0], c[1], c[2], c[4], c[5], c[6], c[8], c[9], c[10]], moveOf = (c) => [c[3], c[7], c[11]];
+// the camera barely moves while the film fades in over the room picture, and while it fades out into the final
+// picture of the paper, so the two never show side by side
+function moment(film) {
+  const hold = (f) => 1.02 * f * f / (f + 0.01);
+  return film < 0.5 ? hold(film) : 1 - hold(1 - film);
+}
 function drawFilm(m, v, alpha) {
   const film = films[roomName], { cams, near } = MOVE[roomName], end = cams.length - 1;
   let s = m * end;
@@ -268,18 +312,33 @@ function drawFilm(m, v, alpha) {
   painter.film(from(lo), from(hi), hi > lo ? clamp((s - lo) / (hi - lo)) : 0, v, alpha);
   return true;
 }
-// the part of the film that shows, and the same part of the room picture, where the move begins
-const filmView = () => frame(room.paper, MOVE[roomName].ratio);
+// where the move begins: the film's first picture is a part of the room picture (start)
 function startView() {
-  const f = filmView(), [x, y, w, h] = MOVE[roomName].start;
+  const f = frame(room.paper, MOVE[roomName].ratio), [x, y, w, h] = MOVE[roomName].start;
   return { x: x + f.x * w, y: y + f.y * h, w: f.w * w, h: f.h * h };
 }
+// the part of the film that covers the same place as a part of the room picture
+function filmView(v) {
+  const [x, y, w, h] = MOVE[roomName].start;
+  return { x: (v.x - x) / w, y: (v.y - y) / h, w: v.w / w, h: v.h / h };
+}
+// follows places in the room picture through the film: where they are at moment m, as [x * z, y * z, z]
+function inFilm(points, back, m) {
+  const { cams, start } = MOVE[roomName], first = undo(turnOf(cams[0])), now = cameraAt(cams, m * (cams.length - 1));
+  const put = (t, v) => [0, 3, 6].map((q) => t[q] * v[0] + t[q + 1] * v[1] + t[q + 2] * v[2]);
+  const eye = put(first, moveOf(cams[0])), turn = turnOf(now), move = moveOf(now);
+  return points.map(([x, y]) => {
+    const ray = put(first, [(x - start[0]) / start[2], (y - start[1]) / start[3], 1]), far = (back + eye[1]) / ray[1];
+    return put(turn, ray.map((r, n) => r * far - eye[n])).map((q, n) => q + move[n]);
+  });
+}
 const viewOf = (name) => name === "paper" ? startView() : name === "intro" ? intro.view : frame(room.views[name], room.ratio);
-// from a wide view of the room down to the paper (e = 0 to 1) in one movement: first a zoom into the room
-// picture, then the film, each taking the share that keeps the zoom at the same speed where they meet
-function approach(wide, e) {
-  const start = startView(), z = Math.log(wide.w / start.w), share = clamp(z / (z + MOVE[roomName].zoom), 0.08, 0.7);
-  return e < share ? { v: zoom(wide, start, e / share), film: 0 } : { v: start, film: (e - share) / (1 - share) };
+// from any view of the room down to the paper (t = 0 to 1). The film rises, turns and zooms all at once, and it is
+// already under way while the view is still coming out of the last stop, so nothing stops in between
+function approach(from, t) {
+  const to = startView(), far = Math.abs(Math.log(from.w / to.w)) + Math.hypot(from.x + from.w / 2 - to.x - to.w / 2, from.y + from.h / 2 - to.y - to.h / 2) / Math.max(from.w, to.w);
+  const [out, down] = joined([far, MOVE[roomName].zoom * TURN], t, 0.24);
+  return { v: zoom(from, to, out), film: down };
 }
 
 /* ---------- views ---------- */
@@ -414,14 +473,9 @@ function sceneAt(y) {
 
   let film = here === "paper" ? 1 : 0, night = here === "night" ? 1 : 0;
   if (t > 0) {
-    if (there === "paper") { // back to the whole room, then down to the paper
-      const far = hold({ cx: v.x + v.w / 2, cy: v.y + v.h / 2, w: 1 }, k), p = startView();
-      const mid = hold({ cx: (far.cx + p.x + p.w / 2) / 2, cy: (far.cy + p.y + p.h / 2) / 2, w: 1 }, k);
-      if (t < OUT) v = zoom(v, mid, glide(t / OUT));
-      else ({ v, film } = approach(mid, glide((t - OUT) / (1 - OUT))));
-    } else if (here === "paper") {
-      const e = glide(t);
-      ({ v, film } = approach(viewOf(there), 1 - e)); night = ramp(t, 0.6, 0.95);
+    if (there === "paper") ({ v, film } = approach(v, t));
+    else if (here === "paper") { // back up to the whole room, then the lights go down
+      ({ v, film } = approach(viewOf(there), 1 - clamp(t / 0.74))); night = ramp(t, 0.68, 0.98);
     } else v = travel(here, there, t, k);
   }
   return { i, t, here, there, v, film, night };
@@ -447,29 +501,11 @@ function arc(a, b) {
     return at(a.w / (p * p * d) * (Math.cosh(r0) * Math.tanh(q) - Math.sinh(r0)), a.w * Math.cosh(r0) / Math.cosh(q));
   } };
 }
-// how the view moves at the very start of the camera move over the table: [centre x, centre y, log of width]
-function entry() {
-  const { cams, start } = MOVE[roomName], f = filmView(), v = startView(), step = 0.01;
-  const seen = (c, x) => { const z = c[8] * x + c[11]; return [((c[0] * x + c[3]) / z - f.x) / f.w, ((c[4] * x + c[7]) / z - f.y) / f.h]; };
-  const now = cameraAt(cams, 0), next = cameraAt(cams, step * (cams.length - 1)), p = seen(now, 0), q = seen(next, 0);
-  const grow = (seen(now, 0.05)[0] - p[0]) / (seen(next, 0.05)[0] - q[0]), w = v.w * grow, h = v.h * grow;
-  const x = v.x + p[0] * v.w - q[0] * w + w / 2, y = v.y + p[1] * v.h - q[1] * h + h / 2;
-  return [x - v.x - v.w / 2, y - v.y - v.h / 2, Math.log(grow)].map((d) => d / step);
-}
-// bends a path so that it leaves and arrives in the direction of the camera move, without a corner
-function bend(path, leave, arrive) {
-  const L = path.length, eps = 0.002, flat = (v) => [v.x + v.w / 2, v.y + v.h / 2, Math.log(v.w)];
-  if (L < 1e-4) return path;
-  const slope = (a, b) => { const p = flat(path.at(a)), q = flat(path.at(b)); return p.map((x, n) => (q[n] - x) / (b - a)); };
-  const s0 = slope(0, eps), s1 = slope(1 - eps, 1);
-  const d0 = s0.map((x, n) => leave ? leave[n] * L - x : 0), d1 = s1.map((x, n) => arrive ? arrive[n] * L - x : 0);
-  const at = (e) => {
-    const v = path.at(e), p = flat(v).map((x, n) => x + d0[n] * e * (1 - e) ** 2 - d1[n] * e * e * (1 - e)), w = Math.exp(p[2]);
-    return hold({ cx: p[0], cy: p[1], w }, v.h / v.w);
-  };
-  // averaged over a short stretch, so that meeting the edge of the picture is soft as well
-  return { length: L, at: (e) => {
-    const some = [-1, -0.6, -0.2, 0.2, 0.6, 1].map((n) => at(clamp(e + n * 0.6 * e * (1 - e))));
+// takes the corners off a path, so that meeting the edge of the picture is soft as well
+function soften(path) {
+  if (path.length < 1e-4) return path;
+  return { length: path.length, at: (e) => {
+    const some = [-1, -0.6, -0.2, 0.2, 0.6, 1].map((n) => path.at(clamp(e + n * 0.6 * e * (1 - e))));
     return Object.fromEntries(["x", "y", "w", "h"].map((q) => [q, some.reduce((sum, v) => sum + v[q], 0) / some.length]));
   } };
 }
@@ -489,19 +525,14 @@ function flying(now) {
     scrollTo({ top: f.y, behavior: "instant" });
   }
   if (f.scrolled) { shown = scrollY; speed = 0; lastY = scrollY; }
-  const a = f.from, b = sceneAt(f.scrolled ? shown : f.y), reel = MOVE[roomName].zoom / LIFT;
-  const room1 = a.film > 0 ? startView() : a.v, room2 = b.film > 0 ? startView() : b.v;
+  const a = f.from, b = sceneAt(f.scrolled ? shown : f.y), reel = MOVE[roomName].zoom * TURN / LIFT;
   // back out of the paper, across the room, and down to the paper, whichever of these are needed
-  const way = entry().map((d) => d / reel);
-  const path = bend(arc(room1, room2), a.film > 0 && way.map((d) => -d), b.film > 0 && way), out = a.film * reel, down = b.film * reel, all = out + path.length + down;
-  // the camera takes its time over the table, slowing gently before it gets there
-  const care = (q) => 1 + 0.9 * Math.max(a.film > 0 ? 1 - ramp(q, out, out + 0.7) : 0, b.film > 0 ? ramp(q, all - down - 0.7, all - down) : 0);
-  const sums = [0];
-  for (let n = 0; n < 80; n++) sums.push(sums[n] + care((n + 0.5) / 80 * all));
-  f.time ??= clamp(800 + 480 * all * sums[80] / 80, a.night === b.night ? 900 : 1600, 3000);
-  const p = clamp((now - f.start) / f.time), e = p < 1 ? glide(p) * 0.5 + ramp(p, 0, 1) * 0.5 : 1, aim = e * sums[80], n = Math.max(0, sums.findIndex((q, g) => g < 80 && sums[g + 1] >= aim)), s = e < 1 ? (n + (aim - sums[n]) / (sums[n + 1] - sums[n])) / 80 * all : all;
-  const across = path.length > 1e-4 ? clamp((s - out) / path.length) : out + down > 0 ? +(s >= out) : e; // same view at both ends: only the light changes
-  const film = s < out ? a.film - s / reel : s > all - down && down ? (s - all + down) / reel : 0;
+  const path = soften(arc(a.v, b.v)), near = a.film > 0 && b.film > 0, out = near ? 0 : a.film * reel, down = near ? 0 : b.film * reel;
+  const over = Math.max(path.length, a.night !== b.night && out + down > 0 ? 0.6 : 0), all = out + over + down + (near ? Math.abs(a.film - b.film) * reel : 0);
+  f.time ??= clamp(900 + 640 * all, a.night === b.night ? 900 : 1600, 3600);
+  const p = clamp((now - f.start) / f.time), ease = glide(p) * 0.5 + ramp(p, 0, 1) * 0.5;
+  const [rise, cross, fall] = joined([out, over, down], p, 0.34), across = out + down > 0 ? cross : ease;
+  const film = near ? mix(a.film, b.film, ease) : out ? a.film * (1 - rise) : down ? b.film * fall : 0;
   if (p > 0.74 && !f.landed) { f.landed = true; page.classList.remove("flying"); }
   if (p === 1) flight = null;
   return p === 1 ? b : { ...b, v: path.at(across), film: clamp(film), night: mix(a.night, b.night, ramp(across, 0.1, 0.9)), flying: true };
@@ -510,6 +541,10 @@ function flying(now) {
 function draw(now = performance.now()) {
   scene = flight ? flying(now) : sceneAt(shown);
   const { t, here, there, v, film, night } = scene, words = locate(shown), k = room.ratio / (W / H);
+
+  // the pictures on the wall are printed on to blank frames, so they can be changed without a new render
+  const a = picture("images/nightjar.webp?v=2"), b = picture("images/ai-city-guardian.webp");
+  const prints = [["nightjar", a.ready && a.img], ["city", b.ready && b.img], ["crumbs", crumbs], ["soon", soon]].filter((p) => p[1]);
 
   painter.clear();
   if (film < 1) {
@@ -524,26 +559,26 @@ function draw(now = performance.now()) {
       const n = roomPicture(`${roomName}-night`);
       if (n.ready) place(n.img, WHOLE, v, night);
     }
-    // project screenshots are printed on to the blank frames, so they can be changed without a new render
-    if (base.ready) {
-      const a = picture("images/nightjar.webp?v=2"), b = picture("images/ai-city-guardian.webp");
-      if (a.ready) place(a.img, room.screens.nightjar, v, 1, true);
-      if (b.ready) place(b.img, room.screens.city, v, 1, true);
-      place(crumbs, room.screens.crumbs, v, 1, true);
-      place(soon, room.screens.soon, v, 1, true);
-    }
+    if (base.ready) prints.forEach(([name, img]) => place(img, room.screens[name], v, 1, true));
   }
   if (here === "paper" || there === "paper" || film > 0) unpackFilm(film * (MOVE[roomName].cams.length - 1)); // ready before it is needed
   if (film > 0) {
-    const f = filmView(), end = roomPicture(`${roomName}-paper`);
-    if (film < 1 || !end.ready) drawFilm(film, f, ramp(film, 0, 0.02));
-    if (end.ready) place(end.img, WHOLE, f, ramp(film, 0.97, 1));
+    const f = filmView(v), end = roomPicture(`${roomName}-paper`), alpha = ramp(film, 0, 0.003), m = moment(film);
+    if ((film < 1 || !end.ready) && drawFilm(m, f, alpha) && film < 0.8) prints.forEach(([name, img]) => {
+      const [x, y, w, h] = room.screens[name];
+      painter.print(img, inFilm([[x, y], [x + w, y], [x, y + h], [x + w, y + h]], WALL, m), f, alpha);
+    });
+    if (end.ready) place(end.img, WHOLE, f, ramp(film, 0.994, 0.9995));
   }
 
-  const spot = room.candle, cx = ((spot[0] - v.x) / v.w) * W, cy = ((spot[1] - v.y) / v.h) * H;
-  candle.style.transform = `translate(${cx}px, ${cy}px) scale(${(roomName === "tall" ? 0.75 : 0.6) * (W / 1300) / v.w})`;
-  candle.style.opacity = (0.5 + 0.5 * night) * (1 - ramp(film, 0, 0.12));
-  candle.style.visibility = cx > -300 && cx < W + 300 && cy > -300 && cy < H + 300 && film < 0.12 ? "" : "hidden";
+  // the candle's glow stays on the candle while the camera moves
+  const [cx, cy, size] = (([p, q]) => {
+    const f = filmView(v), [x, y] = [p[0] / p[2], p[1] / p[2]];
+    return [(x - f.x) / f.w * W, (y - f.y) / f.h * H, (q[0] / q[2] - x) / f.w * 100];
+  })(inFilm([room.candle, [room.candle[0] + 0.01, room.candle[1]]], CANDLE, moment(film)));
+  candle.style.transform = `translate(${cx}px, ${cy}px) scale(${(roomName === "tall" ? 0.75 : 0.6) * (W / 1300) * size})`;
+  candle.style.opacity = (0.5 + 0.5 * night) * (1 - ramp(film, 0.05, 0.3));
+  candle.style.visibility = cx > -300 && cx < W + 300 && cy > -300 && cy < H + 300 && film < 0.3 ? "" : "hidden";
 
   // cards simply scroll past; only the first and last texts, which sit on the room itself, fade
   marks.forEach((m, j) => {
@@ -606,7 +641,7 @@ function wake(redraw) {
 // the view follows the scroll like a heavy camera: it eases into motion and settles without overshooting
 let speed = 0, lastY = scrollY;
 function tick(now) {
-  const target = scrollY, firm = 5.6;
+  const target = scrollY, firm = 4.6;
   if (shown === null || calm.matches) { shown = target; speed = 0; }
   const dt = last ? Math.min(0.1, (now - last) / 1000) : 0.016;
   last = now;
