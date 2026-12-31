@@ -3,15 +3,15 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Crumbs is a money tracker web app by Lee Yong Heng. It turns bank alert emails into transactions, and records them once you pick a category.">
+    <meta name="description" content="Crumbs is a money tracker web app by Lee Yong Heng. It turns bank emails and phone notifications into transactions, and records them once you pick a category.">
     <meta name="theme-color" content="#fffaf3">
     <title>Crumbs | A money tracker by Lee Yong Heng</title>
     <link rel="icon" href="images/crumbs/icon.svg" type="image/svg+xml">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=DynaPuff:wght@400..700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="crumbs.css?v=1">
-    <script src="crumbs.js?v=1" defer></script>
+    <link rel="stylesheet" href="crumbs.css?v=2">
+    <script src="crumbs.js?v=3" defer></script>
   </head>
   <body>
     <header>
@@ -54,12 +54,26 @@
         </div>
       </section>
 
+      <section class="split story">
+        <h2>Why I built it</h2>
+        <div>
+          <h3>Some days I just don’t feel like it</h3>
+          <p>I always wanted to track my spending habits so I can save money, but some days I just don’t feel like tracking. Once the transactions accumulate, I forget about some of them, and end up tracking less than what I spent.</p>
+          <h3>Then the emails came</h3>
+          <p>Moving to Singapore to study meant I needed a Singapore bank account, so I registered for DBS. Every time I spend something, an email arrives. I had come across OpenClaw, which can view and reply to emails for you, so I knew reading emails was possible. So why not make an app where those emails are automatically added as spending?</p>
+          <h3>But there were more problems</h3>
+          <p>Not all banks send emails. Some only send notifications, and I had left out Apple Pay too, so I thought I’d still have to track most transactions by hand. To track Apple Pay, I had to set up Shortcuts on iOS, which made me wonder: if it can detect Apple Pay, can it also detect notifications from other apps? Turns out it can, even from Touch ’n Go! That was a huge improvement, and now there’s much less to track by hand.</p>
+          <h3>You check it first</h3>
+          <p>I learnt that having a human in the loop is important, especially for important stuff like money. So instead of tracking everything automatically, each transaction first arrives as a card, asking which category it belongs to. You get to verify it before it’s treated as a real transaction.</p>
+        </div>
+      </section>
+
       <section class="steps">
         <h2>From payment to record</h2>
         <ol>
           <li>
             <h3>You pay</h3>
-            <p>Use your bank as usual. The bank sends its alert email to your Gmail.</p>
+            <p>Use your bank or Apple Pay as usual. An alert arrives by email or as a notification on your phone.</p>
           </li>
           <li>
             <h3>A card appears</h3>
@@ -75,10 +89,11 @@
       <section class="split">
         <h2>What it keeps track of</h2>
         <dl>
-          <div><dt>Pending</dt><dd>New transactions wait here, with a warning if two look like the same payment.</dd></div>
+          <div><dt>Pending</dt><dd>New transactions wait here. Sometimes the email and the app notification both arrive for the same payment, so Crumbs detects duplicates in case you track it twice.</dd></div>
           <div><dt>Accounts</dt><dd>The balance of each bank, e-wallet and cash, with a check to find what’s missing.</dd></div>
           <div><dt>Analysis</dt><dd>What you spent, earned and kept, by category or by bank.</dd></div>
-          <div><dt>Friends</dt><dd>Split bills and repayments. Only your own share counts as spending.</dd></div>
+          <div><dt>Currencies</dt><dd>I use more than one currency, so checking my spending in each of them is important. Choose one on the analysis page, and Crumbs fetches the exchange rates for the dates you’re looking at to show your total spending and income in it.</dd></div>
+          <div><dt>Friends</dt><dd>Tracks if you owe someone, or someone owes you. Going out with friends often means one person pays first and everyone pays back later. Only your own share counts as spending.</dd></div>
         </dl>
       </section>
 
@@ -95,7 +110,8 @@
         <dl>
           <div><dt>TypeScript and JavaScript</dt><dd>The app itself, built with React.</dd></div>
           <div><dt>Supabase</dt><dd>The database, Google sign-in and the code that syncs emails. Each user can only reach their own data.</dd></div>
-          <div><dt>Gmail</dt><dd>Where the bank alerts come from, with view-only access.</dd></div>
+          <div><dt>Gmail</dt><dd>Where the bank emails come from, with view-only access.</dd></div>
+          <div><dt>iOS Shortcuts</dt><dd>Detects Apple Pay payments and notifications from bank apps and Touch ’n Go on an iPhone.</dd></div>
         </dl>
       </section>
     </main>

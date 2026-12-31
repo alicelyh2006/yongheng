@@ -12,7 +12,6 @@
 * { box-sizing: border-box; margin: 0; }
 
 html {
-  scroll-behavior: smooth;
   scrollbar-color: #b98a72 #ecdcc4;
   -webkit-text-size-adjust: 100%;
 }
@@ -23,6 +22,8 @@ body {
   font: 400 18px/1.5 "Bricolage Grotesque", Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
+
+html:not(.js) { scroll-behavior: smooth; } /* with scripts, links fly there instead */
 
 ::selection { background: #e9b3bd; color: var(--ink); }
 
@@ -102,6 +103,8 @@ h2 { font-size: clamp(30px, 3.2vw, 50px); }
 
 /* ---------- stops: one place in the room each ---------- */
 main { position: relative; transition: opacity .35s ease; }
+.js .stage { transition: opacity .45s ease; }
+.arriving .stage, .arriving main { opacity: 0; }
 main.flying { opacity: 0; pointer-events: none; transition-duration: .18s; }
 main section:focus, main #projects:focus { outline: none; }
 .stop { position: relative; }
@@ -124,12 +127,12 @@ main section:focus, main #projects:focus { outline: none; }
 .js .away .pin a { pointer-events: none; }
 
 /* scrolling distance between stops, where the view travels */
-.js #home { margin-bottom: 145vh; }
-.js #about { margin-bottom: 270vh; }
+.js #home { margin-bottom: 215vh; }
+.js #about { margin-bottom: 370vh; }
 .js [data-view="nightjar"] { margin-bottom: 200vh; }
 .js [data-view="city"] { margin-bottom: 200vh; }
-.js [data-view="crumbs"] { margin-bottom: 560vh; }
-.js #research { margin-bottom: 340vh; }
+.js [data-view="crumbs"] { margin-bottom: 740vh; }
+.js #research { margin-bottom: 480vh; }
 .js #hello { padding-bottom: 0; }
 
 .home .pin, .hello .pin { flex-direction: column; align-items: flex-start; justify-content: space-between; padding-block: 22px clamp(20px, 4.6vh, 44px); }
@@ -148,6 +151,7 @@ main section:focus, main #projects:focus { outline: none; }
 }
 .card p { margin-top: 12px; max-width: 58ch; }
 .card h3 { margin-top: 18px; font-size: 18px; font-weight: 700; }
+.card h3 + p { margin-top: 4px; }
 .card .where { margin-top: 4px; font-weight: 600; color: var(--rose-ink); }
 .card .made { color: var(--soft); font-size: 16px; }
 .card .actions { margin-top: 20px; }
@@ -380,6 +384,8 @@ html:not(.js) .reader, html:not(.js) .hint { display: none; }
   .menu { top: auto; bottom: 12px; left: 12px; right: 12px; justify-content: space-between; gap: 0; font-size: 15px; }
   .menu a { padding: 11px 9px; }
   .home .pin, .hello .pin { padding-block: 10px 74px; }
+  .home h1 { font-size: min(33px, 7.6vw); }
+  .home .pin { justify-content: flex-start; gap: 14px; } /* the buttons sit under the text, clear of the pillows */
   .name { margin-bottom: 0; }
   .copy h1 + p { margin-top: 8px; max-width: none; }
   .home .actions { gap: 6px; }
@@ -402,6 +408,9 @@ html:not(.js) .reader, html:not(.js) .hint { display: none; }
   .menu a { padding: 11px 6px; }
   .about .card h2 { font-size: 27px; }
 }
+@media (max-width: 345px) {
+  .home .pill { padding-inline: 7px; font-size: 12.5px; }
+}
 @media (min-width: 701px) and (max-height: 760px) {
   .card { padding: 24px 28px; font-size: 16px; }
   .hint { padding-inline: 28px; }
@@ -410,15 +419,10 @@ html:not(.js) .reader, html:not(.js) .hint { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
+  html:not(.js) { scroll-behavior: auto; }
   .candle { animation: none; }
   .pill, .books i, .js .hint { transition: none; }
   .reader::backdrop, .reader-bar { animation: none; }
-}
-
-/* small and nearly square: the buttons move up, clear of the pillows */
-@media (max-width: 700px) and (min-aspect-ratio: 62/100) {
-  .home .pin { justify-content: flex-start; gap: 14px; }
 }
 
 /* big monitors */
@@ -443,8 +447,17 @@ html:not(.js) .reader, html:not(.js) .hint { display: none; }
 /* keeps the last text clear of the picture frames on small laptops */
 @media (min-width: 1000px) and (max-width: 1500px) { .hello .copy p { max-width: 25vw; } }
 
+/* short phones: the opening text and buttons stay above the picture frames */
+@media (max-width: 480px) and (max-height: 800px) {
+  .home .name { line-height: 28px; }
+  .home .pin { gap: 10px; }
+  .home .pill { padding-block: 11px; }
+}
+@media (max-width: 480px) and (max-height: 600px) {
+  .home .name { display: none; }
+}
 /* very small phones: the opening text stays above the picture frames */
 @media (max-width: 480px) and (max-height: 700px) {
-  .home h1 { font-size: 26px; }
+  .home h1 { font-size: min(26px, 7.6vw); }
   .home .copy h1 + p { margin-top: 5px; font-size: 14.5px; line-height: 1.35; }
 }
