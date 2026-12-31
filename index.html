@@ -9,7 +9,14 @@
     >
     <meta name="theme-color" content="#ecdcc4">
     <title>Lee Yong Heng | AI and Society student at NTU Singapore</title>
-    <script>document.documentElement.classList.add("js");</script>
+    <script>
+      document.documentElement.classList.add("js");
+      // opened at a section: script.js shows the page once it is there (or it shows by itself after a while)
+      if (location.hash) {
+        document.documentElement.classList.add("arriving");
+        setTimeout(() => document.documentElement.classList.remove("arriving"), 4000);
+      }
+    </script>
     <link rel="preload" as="fetch" crossorigin href="images/room/wide.webp" media="(min-aspect-ratio: 105/100)">
     <link rel="preload" as="fetch" crossorigin href="images/room/tall.webp" media="(max-aspect-ratio: 10499/10000)">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -18,9 +25,9 @@
       href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Gelasio:wght@400..700&display=swap"
       rel="stylesheet"
     >
-    <link rel="stylesheet" href="styles.css?v=90a729c4">
-    <script src="room-move.js?v=90a729c4" defer></script>
-    <script src="script.js?v=90a729c4" defer></script>
+    <link rel="stylesheet" href="styles.css?v=3f534ede">
+    <script src="room-move.js?v=3f534ede" defer></script>
+    <script src="script.js?v=3f534ede" defer></script>
   </head>
   <body>
     <!-- The room. script.js draws it and moves the view as the page scrolls. -->
@@ -178,9 +185,13 @@
             <div class="card">
               <h2 id="nightjar-title">NightJar</h2>
               <p class="where">NextStep Hacks 2026</p>
-              <p>An interactive light pollution map that highlights areas where bird collisions may occur.</p>
+              <h3>Why we built it</h3>
+              <p>Light pollution is getting serious, and it affects birds’ view, causing them to collide with walls. We wanted to help protect them.</p>
+              <h3>What it does</h3>
+              <p>An interactive light pollution map highlights areas where bird collisions may occur. Move a slider to see how much dimming an area’s lights could lower the risk.</p>
               <h3>My role</h3>
               <ul>
+                <li>Helped collect light data from several areas, which is included in the map.</li>
                 <li>Built the Report Collision and Lamp Observation pages using Antigravity and GitHub Copilot.</li>
                 <li>Led half of the UI work, standardising colours, typography, margins, and padding across the site.</li>
               </ul>
@@ -199,13 +210,16 @@
             <div class="card">
               <h2 id="city-title">AI City Guardian</h2>
               <p class="where">MAIC Nexus Challenge 2026</p>
-              <p>A civic reporting website where citizens can submit local issues for attention. The live site needs an account, so start with the demo.</p>
+              <h3>Why we built it</h3>
+              <p>To reduce the government’s workload and help them settle local issues more efficiently.</p>
+              <h3>What it does</h3>
+              <p>Citizens upload a photo of a local issue. AI writes the report, works out the issue type and severity, and sends it to the right department. If it goes to the wrong one, a national admin can reassign it.</p>
               <h3>My role</h3>
               <ul>
                 <li>Connected the API and fine-tuned Gemini AI to identify issue type, severity, and department from uploaded images.</li>
                 <li>Improved the UI by standardising colours and typography, and introducing cards to make information easier to view.</li>
               </ul>
-              <p class="made">Made with HTML, PHP, CSS and JavaScript</p>
+              <p class="made">Made with HTML, PHP, CSS and JavaScript. The live site needs an account, so start with the demo.</p>
               <div class="actions">
                 <a class="pill main" href="https://aicityguardian.site.je/user/LogIn.php" target="_blank" rel="noopener noreferrer">Open AI City Guardian</a>
                 <a class="pill" href="https://youtu.be/zqMpYPWqFjQ?si=RLEN66XC4o3KR-_H" target="_blank" rel="noopener noreferrer" aria-label="Watch the AI City Guardian demo">Watch the demo</a>
@@ -220,10 +234,14 @@
             <div class="card">
               <h2 id="crumbs-title">Crumbs</h2>
               <p class="where">Personal project</p>
-              <p>A money tracker web app that catches transactions as you make them. Each payment becomes a card, and it’s recorded once you pick a category.</p>
+              <h3>Why I built it</h3>
+              <p>I always wanted to track my spending, but some days I just don’t feel like it. So why not let an app catch it for me?</p>
+              <h3>What it does</h3>
+              <p>It turns bank emails and phone notifications into cards. Each payment is recorded once you check it and pick a category.</p>
               <h3>What I built</h3>
               <ul>
                 <li>Connected Gmail, with the user’s permission to view emails, so bank alerts turn into transactions.</li>
+                <li>Used iOS Shortcuts to detect Apple Pay payments and notifications from bank apps and Touch ’n Go.</li>
                 <li>Set up a Supabase database that keeps each user’s accounts and transactions private to them.</li>
               </ul>
               <p class="made">Made with TypeScript, JavaScript and Supabase</p>

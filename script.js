@@ -62,10 +62,6 @@ const ROOMS = {
   },
 };
 
-// how wide the view opens on its way out of a stop, compared with the closer of the two views
-// (Infinity = back to the whole room; not listed = straight there)
-const STEP_BACK = { shelf: Infinity, nightjar: 1.6, city: 1.6 };
-
 const canvas = document.querySelector("#room");
 const stage = document.querySelector(".stage");
 const candle = document.querySelector(".candle");
@@ -337,7 +333,7 @@ const viewOf = (name) => name === "paper" ? startView() : name === "intro" ? int
 // already under way while the view is still coming out of the last stop, so nothing stops in between
 function approach(from, t) {
   const to = startView(), far = Math.abs(Math.log(from.w / to.w)) + Math.hypot(from.x + from.w / 2 - to.x - to.w / 2, from.y + from.h / 2 - to.y - to.h / 2) / Math.max(from.w, to.w);
-  const [out, down] = joined([far, MOVE[roomName].zoom * TURN], t, 0.24);
+  const [out, down] = joined([far, MOVE[roomName].zoom * TURN], t, 0.36);
   return { v: zoom(from, to, out), film: down };
 }
 
@@ -358,11 +354,11 @@ function zoom(a, b, e) {
   const s = Math.abs(b.w - a.w) > 1e-3 ? (w - a.w) / (b.w - a.w) : e;
   return { x: mix(a.x, b.x, s), y: mix(a.y, b.y, s), w, h: mix(a.h, b.h, s) };
 }
-function travel(here, there, t, k) {
-  const a = viewOf(here), b = viewOf(there);
-  if (!STEP_BACK[here]) return zoom(a, b, glide(t));
-  const mid = hold({ cx: (a.x + a.w / 2 + b.x + b.w / 2) / 2, cy: (a.y + a.h / 2 + b.y + b.h / 2) / 2, w: Math.max(a.w, b.w) * STEP_BACK[here] }, k);
-  return t < 0.5 ? zoom(a, mid, glide(t * 2)) : zoom(mid, b, glide(t * 2 - 1));
+// between stops the view slides across and opens up only as much as the distance needs: pulling far back and
+// closing in again at every stop makes people dizzy
+function travel(here, there, t) {
+  const a = viewOf(here), b = viewOf(there), e = steady(t, 0.35);
+  return here === "home" || here === "intro" ? zoom(a, b, e) : soften(arc(a, b)).at(e);
 }
 
 function place(img, r, v, alpha = 1, multiply = false) {
@@ -378,20 +374,34 @@ function writeSoon() {
   ["More", "projects", "coming", "soon"].forEach((line, j) => c.fillText(line, 256, 360 + (j - 1.5) * 106));
   painter.prepare(soon);
 }
-// what hangs in the Crumbs frame until there is a picture of the app: its cookie and its name
-const crumbs = document.createElement("canvas");
-crumbs.width = 1040; crumbs.height = 1444;
-const cookie = new Image();
-function drawCrumbs() {
-  const c = crumbs.getContext("2d");
-  c.clearRect(0, 0, 1040, 1444);
-  if (cookie.naturalWidth) c.drawImage(cookie, 170, 250, 700, 700);
-  c.fillStyle = "#5c381e"; c.textAlign = "center"; c.font = '700 168px "Bricolage Grotesque", Arial, sans-serif';
-  c.fillText("Crumbs", 520, 1130);
-  painter.prepare(crumbs);
+// what hangs in the project frames: a little drawing and the name, side by side in the wide frames
+function poster(src, lines, colour, wide) {
+  const sheet = document.createElement("canvas"), c = sheet.getContext("2d"), art = new Image();
+  [sheet.width, sheet.height] = wide ? [1600, 724] : [1040, 1444];
+  const print = () => {
+    c.clearRect(0, 0, sheet.width, sheet.height);
+    c.fillStyle = colour; c.textAlign = "center"; c.textBaseline = "alphabetic"; c.font = `700 ${wide ? 172 : 168}px "Bricolage Grotesque", Arial, sans-serif`;
+    if (!wide) {
+      if (art.naturalWidth) c.drawImage(art, 170, 250, 700, 700);
+      lines.forEach((line, j) => c.fillText(line, 520, 1130 + j * 170));
+    } else { // the drawing and the words are centred together
+      const words = Math.max(...lines.map((line) => c.measureText(line).width)), size = 540, left = (1600 - size - 70 - words) / 2;
+      if (art.naturalWidth) c.drawImage(art, left, (724 - size) / 2, size, size);
+      c.textAlign = "left";
+      lines.forEach((line, j) => c.fillText(line, left + size + 70, 420 + (j - (lines.length - 1) / 2) * 170));
+    }
+    painter.prepare(sheet);
+  };
+  art.onload = () => { print(); wake(true); };
+  art.src = src;
+  return { sheet, print };
 }
-cookie.onload = () => { drawCrumbs(); wake(true); };
-cookie.src = "images/crumbs/cookie.svg";
+const posters = {
+  nightjar: poster("images/projects/bird.svg", ["NightJar"], "#454b7a", true),
+  city: poster("images/projects/cone.svg", ["AI City", "Guardian"], "#8a4312", true),
+  crumbs: poster("images/crumbs/cookie.svg", ["Crumbs"], "#5c381e", false),
+};
+const printPosters = () => Object.values(posters).forEach((p) => p.print());
 const WHOLE = [0, 0, 1, 1];
 
 function measure() {
@@ -431,7 +441,7 @@ function introFirst(shelf) {
   const { el, pin, top } = shelf, w = aboutCard.offsetWidth, h = aboutCard.offsetHeight, rise = Math.min(0, screenH - pin.offsetHeight);
   const cx = notes.offsetLeft + w / 2, cy = notes.offsetTop + rise + h / 2;
   notes.style.transformOrigin = `${w / 2}px ${h / 2}px`;
-  const grow = clamp(Math.min((roomName === "wide" ? 0.68 * W : W - 24) / w, (H - 170) / h), 1, 1.8), closer = Math.max(grow, 1.5);
+  const grow = clamp(Math.min((roomName === "wide" ? 0.68 * W : W - 24) / w, (H - 170) / h), 1, 1.25), closer = Math.max(grow, 1.2); // only a little closer: this zoom comes straight after the opening one
   const k = room.ratio / (W / H), far = frame(room.views.shelf, room.ratio), x = far.x + cx / W * far.w, y = far.y + cy / H * far.h;
   intro = { cx, cy, x, y, far, grow, closer, view: hold({ cx: x, cy: y, w: far.w / closer }, k) };
   // near the edge of the picture the view cannot centre the card by itself: this is what is missing
@@ -468,7 +478,6 @@ function sceneAt(y) {
   let { i, t } = locate(y);
   if (calm.matches) { if (t > 0.5) i++; t = 0; }
   const here = marks[i].view, there = marks[i + 1]?.view;
-  const k = room.ratio / (W / H);
   let v = viewOf(here);
 
   let film = here === "paper" ? 1 : 0, night = here === "night" ? 1 : 0;
@@ -476,7 +485,7 @@ function sceneAt(y) {
     if (there === "paper") ({ v, film } = approach(v, t));
     else if (here === "paper") { // back up to the whole room, then the lights go down
       ({ v, film } = approach(viewOf(there), 1 - clamp(t / 0.74))); night = ramp(t, 0.68, 0.98);
-    } else v = travel(here, there, t, k);
+    } else v = travel(here, there, t);
   }
   return { i, t, here, there, v, film, night };
 }
@@ -512,6 +521,7 @@ function soften(path) {
 let flight = null, scene = null; // scene: what was drawn last
 const page = document.querySelector("main");
 function fly(y, scrolled) {
+  arrived(); // someone is already on the move
   if (!scene || calm.matches) { scrollTo({ top: y, behavior: "instant" }); return; }
   flight = { from: scene, y, scrolled, start: 0, landed: false };
   page.classList.add("flying");
@@ -543,8 +553,9 @@ function draw(now = performance.now()) {
   const { t, here, there, v, film, night } = scene, words = locate(shown), k = room.ratio / (W / H);
 
   // the pictures on the wall are printed on to blank frames, so they can be changed without a new render
-  const a = picture("images/nightjar.webp?v=2"), b = picture("images/ai-city-guardian.webp");
-  const prints = [["nightjar", a.ready && a.img], ["city", b.ready && b.img], ["crumbs", crumbs], ["soon", soon]].filter((p) => p[1]);
+  const prints = [...Object.entries(posters).map(([name, p]) => [name, p.sheet]), ["soon", soon]];
+
+  const hang = () => prints.forEach(([name, img]) => place(img, room.screens[name], v, 1, true));
 
   painter.clear();
   if (film < 1) {
@@ -559,15 +570,18 @@ function draw(now = performance.now()) {
       const n = roomPicture(`${roomName}-night`);
       if (n.ready) place(n.img, WHOLE, v, night);
     }
-    if (base.ready) prints.forEach(([name, img]) => place(img, room.screens[name], v, 1, true));
+    if (base.ready && !film) hang();
   }
   if (here === "paper" || there === "paper" || film > 0) unpackFilm(film * (MOVE[roomName].cams.length - 1)); // ready before it is needed
   if (film > 0) {
     const f = filmView(v), end = roomPicture(`${roomName}-paper`), alpha = ramp(film, 0, 0.003), m = moment(film);
-    if ((film < 1 || !end.ready) && drawFilm(m, f, alpha) && film < 0.8) prints.forEach(([name, img]) => {
+    // the pictures go on once, at full strength, after the film has faded in: printing them on both layers turns them grey
+    const filmed = (film < 1 || !end.ready) && drawFilm(m, f, alpha);
+    if (filmed && film < 0.8) prints.forEach(([name, img]) => {
       const [x, y, w, h] = room.screens[name];
-      painter.print(img, inFilm([[x, y], [x + w, y], [x, y + h], [x + w, y + h]], WALL, m), f, alpha);
+      painter.print(img, inFilm([[x, y], [x + w, y], [x, y + h], [x + w, y + h]], WALL, m), f, 1);
     });
+    else if (!filmed && film < 1 && roomPicture(roomName).ready) hang(); // the film is not here yet: the room itself shows
     if (end.ready) place(end.img, WHOLE, f, ramp(film, 0.994, 0.9995));
   }
 
@@ -618,7 +632,7 @@ function placeBooks(v, live) {
   });
 }
 
-// the framed screenshots open the projects too (the same links are in the text beside them)
+// the framed pictures open the projects too (the same links are in the text beside them)
 const frameLinks = ["nightjar", "city", "crumbs"].map((name) => {
   const a = document.createElement("a");
   a.className = "frame-link"; a.tabIndex = -1; a.setAttribute("aria-hidden", "true");
@@ -629,6 +643,32 @@ const frameLinks = ["nightjar", "city", "crumbs"].map((name) => {
 });
 function placeFrameLinks(v, here, t) {
   frameLinks.forEach(({ name, a }) => put(a, name === here && t === 0 ? onScreen(room.screens[name], v) : [-999, 0, 1, 1]));
+}
+
+/* ---------- opening the page at a section ----------
+   Coming from another page (or Back), the view starts right there instead of rushing through the room. */
+let arriving = true;
+const restored = ["back_forward", "reload"].includes(performance.getEntriesByType("navigation")[0]?.type); // the browser puts the page back by itself
+function settle() { // the view is where the page is, at once
+  shown = lastY = scrollY; speed = 0;
+  wake(true);
+}
+function arrive() {
+  if (!arriving) return;
+  const goal = !restored && location.hash && document.getElementById(location.hash.slice(1));
+  if (goal) scrollTo({ top: goal.getBoundingClientRect().top + scrollY, behavior: "instant" });
+  settle();
+}
+function arrived() { arriving = false; document.documentElement.classList.remove("arriving"); }
+function startArriving() {
+  arrive();
+  ["wheel", "touchstart", "pointerdown", "keydown"].forEach((type) => addEventListener(type, arrived, { once: true, passive: true }));
+  // show the room once the pictures for this place are here
+  const close = { "#about": "shelf", "#projects": "wall", "#crumbs": "crumbs", "#research": "paper", "#hello": "night" }[location.hash];
+  const pictures = [roomName, close && `${roomName}-${close}`].filter(Boolean).map((name) => roomPicture(name).loaded);
+  const load = new Promise((done) => document.readyState === "complete" ? done() : addEventListener("load", done, { once: true }));
+  Promise.all([...pictures, document.fonts?.ready]).then(() => { arrive(); document.documentElement.classList.remove("arriving"); return load; })
+    .then(() => { arrive(); setTimeout(arrived, 300); });
 }
 
 /* ---------- following the scroll ---------- */
@@ -654,6 +694,7 @@ function tick(now) {
   if (done && !flight) { running = false; last = 0; } else requestAnimationFrame(tick);
 }
 addEventListener("scroll", () => {
+  if (arriving) { settle(); return; }
   // the page was put somewhere else at once (Back button, scroll bar): fly there too
   if (!flight && shown !== null && Math.abs(scrollY - lastY) > 2.5 * screenH) fly(scrollY, true);
   lastY = scrollY;
@@ -670,14 +711,14 @@ document.addEventListener("click", (e) => {
   goal.tabIndex = -1; goal.focus({ preventScroll: true }); // the keyboard continues from there
 });
 addEventListener("resize", measure);
-new ResizeObserver(measure).observe(document.querySelector("main"));
-writeSoon(); drawCrumbs();
-document.fonts?.load('700 88px "Bricolage Grotesque"').then(() => { writeSoon(); drawCrumbs(); wake(true); });
+new ResizeObserver(() => { measure(); arrive(); }).observe(document.querySelector("main"));
+writeSoon(); printPosters();
+document.fonts?.load('700 88px "Bricolage Grotesque"').then(() => { writeSoon(); printPosters(); wake(true); });
 
 // tabbing to something in another part of the room takes the view there
 document.querySelector("main").addEventListener("focusin", (e) => {
   const m = marks.findLast((k) => k.el.contains(e.target) && (k.view !== "shelf" || e.target.closest(".books")));
-  if (m && !flight && e.target.matches(":focus-visible") && (scrollY < m.top - 2 || scrollY > m.rest + 2)) scrollTo({ top: m.top });
+  if (m && !flight && e.target.matches(":focus-visible") && (scrollY < m.top - 2 || scrollY > m.rest + 2)) scrollTo({ top: m.top, behavior: calm.matches ? "instant" : "smooth" });
 });
 
 // links to sections of the older version of this page
@@ -895,3 +936,4 @@ const inBook = (e) => { const p = e.target.closest?.(".side .page"); return p &&
 ["wheel", "touchmove"].forEach((type) => reader.addEventListener(type, (e) => { if (!inBook(e)) e.preventDefault(); }, { passive: false }));
 
 measure();
+startArriving();

@@ -75,6 +75,9 @@ header { padding-block: 22px; }
 .split { padding-block: clamp(48px, 8vh, 88px); }
 .split dl { display: grid; gap: 26px; }
 .split dd { margin-top: 4px; max-width: 54ch; }
+.story h3 { margin-top: 30px; }
+.story h3:first-child { margin-top: 4px; }
+.story p { margin-top: 6px; max-width: 60ch; }
 .gmail { padding: clamp(32px, 5vw, 60px); border-radius: 36px; background: var(--chip); color: #fff3e2; }
 .gmail p { max-width: 54ch; }
 .gmail p + p { margin-top: 14px; }

@@ -1,5 +1,5 @@
 // The sample on the Crumbs page: made-up payments that are recorded when a category is tapped.
-const PAYMENTS = [["Kopitiam", "Today, bank email", 12.5], ["Grab", "Today, bank email", 18], ["Bookshop", "Yesterday, bank email", 35.9]];
+const PAYMENTS = [["Kopitiam", "Today, bank email", 12.5], ["Grab", "Today, Apple Pay", 18], ["Bookshop", "Yesterday, Touch ’n Go", 35.9]];
 const cards = document.querySelector(".cards");
 const rows = [...document.querySelectorAll(".spent div")];
 const model = cards.firstElementChild.cloneNode(true);
